@@ -346,23 +346,25 @@ def validate_observation(
     benchmark: BenchmarkSpec,
     capabilities: PolicyCapabilities,
 ) -> None:
-    specs = {feature.name: feature for feature in benchmark.features}
-    unknown = sorted(set(observation.features) - set(specs))
-    if unknown:
-        raise ValueError(f"observation contains undeclared benchmark features: {', '.join(unknown)}")
-    missing_benchmark_features = sorted(
-        feature.name
-        for feature in benchmark.features
-        if feature.required and feature.name not in observation.features
-    )
-    if missing_benchmark_features:
+    specs = benchmark.feature_specs
+    features = observation.features
+    if features.keys() != specs.keys():
+        unknown = [name for name in features if name not in specs]
+        if unknown:
+            raise ValueError(
+                f"observation contains undeclared benchmark features: {', '.join(sorted(unknown))}"
+            )
+        missing_benchmark = [name for name in benchmark.required_feature_names if name not in features]
+        if missing_benchmark:
+            raise ValueError(
+                f"observation is missing required benchmark features: {', '.join(sorted(missing_benchmark))}"
+            )
+    missing_policy = [name for name in capabilities.required_features if name not in features]
+    if missing_policy:
         raise ValueError(
-            f"observation is missing required benchmark features: {', '.join(missing_benchmark_features)}"
+            f"observation is missing required policy features: {', '.join(sorted(missing_policy))}"
         )
-    missing = sorted(set(capabilities.required_features) - set(observation.features))
-    if missing:
-        raise ValueError(f"observation is missing required policy features: {', '.join(missing)}")
-    for name, value in observation.features.items():
+    for name, value in features.items():
         spec = specs[name]
         if spec.kind is FeatureKind.LANGUAGE:
             if not isinstance(value, str):
@@ -391,7 +393,7 @@ def validate_action_chunk(action: ActionChunk, benchmark: BenchmarkSpec) -> None
             f"policy action dtype {action.actions.dtype.name} does not match "
             f"{benchmark.name} dtype {' or '.join(dtypes)}"
         )
-    if not np.all(np.isfinite(action.actions)):
+    if not np.isfinite(action.actions).all():
         raise ValueError("policy actions must contain only finite values")
     expected = benchmark.action.dimension
     if expected is None:
