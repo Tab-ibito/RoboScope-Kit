@@ -210,6 +210,8 @@ in `with client.episode_group():` to capture the complete group as one episode.
 
 How to read the reports, which benchmarks are covered, and the findings so far are in the
 [profiling notes](https://github.com/MINT-SJTU/RoboScope-Kit/blob/main/packages/roboscope-kit/docs/profiling.md).
+Setting `ROBOSCOPE_TIMING_DIR` to an absolute directory additionally writes nested Worker and Policy
+Server stage durations as JSONL through `roboscope_kit.profiling`, with zero overhead when unset.
 
 ### Progress and errors
 
@@ -435,6 +437,19 @@ evaluator holding its own renderer on the GPU. The saved GPU memory fits more Wo
 RTX 4090 with CUDA MPS, 500 `demo_clean` episodes ran 1.44× faster by evaluation time than native rendering
 with every outcome and terminal step unchanged. It supports `demo_clean` with qpos actions and videos off. See
 [RoboTwin central rendering](https://github.com/MINT-SJTU/RoboScope-Kit/blob/main/benchmarks/robotwin/CENTRAL_RENDER.md).
+
+## LIBERO-Pro runtime options
+
+The LIBERO-Pro benchmark manifest keeps Autotune as the default concurrency selector (`--concurrency K
+--replicas G` overrides; `--cuda-mps` runs Policy replicas under a private CUDA MPS daemon) and enables
+lossless transport and simulator options in `defaults`: negotiated MessagePack framing (`policy_encoding:
+"msgpack"` with automatic JSON fallback), `chunk_camera_rendering` across unconsumed settle and
+intermediate action-chunk steps (verified against `robosuite 1.4.0` without corruptors, filters, or delays,
+and disabled when `save_videos: true`), a 2-entry pristine MuJoCo XML `compiled_model_cache`, and idle
+per-thread/device `egl_context_reuse`. Camera observations remain canonical `256 × 256`
+(`canonical_observations: true`), and `result.json` records the configured options under `benchmark`. See
+the [LIBERO-Pro runtime guide](https://github.com/MINT-SJTU/RoboScope-Kit/blob/main/benchmarks/libero_pro/README.md)
+and [throughput notes](https://github.com/MINT-SJTU/RoboScope-Kit/blob/main/benchmarks/libero_pro/THROUGHPUT.md).
 
 ## Cross-instance sharding (Beta)
 

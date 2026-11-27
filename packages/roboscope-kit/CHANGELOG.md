@@ -2,6 +2,20 @@
 
 Platform-only release notes from earlier versions are omitted; other changes relevant to the Kit are retained.
 
+## 0.8.0b94 - 2026-11-28
+
+- Reduce per-request allocations on the Policy socket and observation validation paths: receive frames in
+  place into a preallocated buffer via `socket.recv_into`, send 4-byte frame headers without copying array
+  payloads, cache derived feature lookup tables on `BenchmarkSpec`, and serve read-only `PolicyServer`
+  `"health"` probes without acquiring `_request_lock`.
+- Fold opt-in stage wall-clock JSONL diagnostics (`ROBOSCOPE_TIMING_DIR`) into `roboscope_kit.profiling`,
+  keeping zero wrapper or formatting overhead on unprofiled Client, Server, and Worker hot paths.
+- Enable lossless LIBERO-Pro transport and simulator optimizations in `benchmarks/libero_pro/benchmark-manifest.json`
+  while keeping Autotune and canonical `256 × 256` observations as defaults: negotiated MessagePack framing
+  with JSON fallback, `chunk_camera_rendering` across unconsumed settle and intermediate action-chunk steps
+  verified against `robosuite 1.4.0`, a 2-entry pristine MuJoCo XML `compiled_model_cache`, and per-thread
+  idle `egl_context_reuse` backed by checksum-pinned patches in `benchmarks/libero_pro/runtime-patches.json`.
+
 ## 0.8.0b93 - 2026-11-27
 
 - Describe the options of the RoboCasa365 Diffusion Policy example scripts in `--help`. `compare_native.py` and
