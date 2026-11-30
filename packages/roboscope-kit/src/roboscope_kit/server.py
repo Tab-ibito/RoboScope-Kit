@@ -119,8 +119,11 @@ class PolicyServer:
                 if received is None:
                     return
                 request, encoding = received
-                if (
-                    request.get("operation") == "act"
+                operation = request.get("operation")
+                if operation == "health":
+                    response = self._handle(request)
+                elif (
+                    operation == "act"
                     and self.context is not None
                     and self.context.eval_mode == "fast"
                     and self.capabilities is not None
@@ -152,8 +155,12 @@ class PolicyServer:
                 request_id=request.get("request_id"),
             ):
                 try:
-                    if (
-                        request.get("operation") == "act"
+                    operation = request.get("operation")
+                    if operation == "health":
+                        with profiling.span("server.dispatch"):
+                            response = self._handle(request)
+                    elif (
+                        operation == "act"
                         and self.context is not None
                         and self.context.eval_mode == "fast"
                         and self.capabilities is not None

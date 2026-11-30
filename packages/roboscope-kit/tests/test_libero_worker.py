@@ -417,6 +417,91 @@ def test_libero_pro_manifest_keeps_autotune_default_and_enables_runtime_caches(
     assert captured[-1]["env"]["ROBOSCOPE_LIBERO_EGL_CONTEXT_REUSE"] == "1"  # type: ignore[index]
 
 
+def test_policy_server_health_is_lock_free_under_active_request(tmp_path: Path) -> None:
+    import threading
+
+    from roboscope_kit.benchmark_specs import get_benchmark_spec
+    from roboscope_kit.client import PolicyClient
+    from roboscope_kit.policy import (
+        ActionChunk,
+        EpisodeContext,
+        Observation,
+        Policy,
+        PolicyCapabilities,
+        SessionContext,
+    )
+    from roboscope_kit.server import PolicyServer
+
+    entered_act = threading.Event()
+    release_act = threading.Event()
+
+    class BlockingPolicy(Policy):
+        def load(self, context: SessionContext) -> PolicyCapabilities:
+            return PolicyCapabilities(
+                supported_benchmarks=(context.benchmark.name,),
+                required_features=("language.instruction",),
+                supported_action_chunk_sizes=(1,),
+            )
+
+        def reset(self, _context: EpisodeContext) -> None:
+            return None
+
+        def act(self, _observation: Observation) -> ActionChunk:
+            entered_act.set()
+            assert release_act.wait(timeout=5.0)
+            return ActionChunk(actions=np.zeros((1, 7), dtype=np.float32))
+
+    sock = tmp_path / "health.sock"
+    server = PolicyServer(BlockingPolicy(), sock)
+    server_thread = threading.Thread(target=server.serve, daemon=True)
+    server_thread.start()
+    try:
+        spec = get_benchmark_spec("libero_pro", "libero_goal_object")
+        init_client = PolicyClient(sock, timeout_s=5.0)
+        try:
+            init_client.wait_until_ready(timeout_s=3.0)
+            init_client.load(SessionContext(session_id="s", benchmark=spec, checkpoint_path=str(tmp_path)))
+        finally:
+            init_client.close()
+
+        act_errors: list[BaseException] = []
+
+        def _run_blocking_act() -> None:
+            try:
+                with PolicyClient(sock, timeout_s=5.0) as act_client:
+                    act_client.act(
+                        Observation(
+                            episode_id="ep-0",
+                            step=0,
+                            timestamp_s=0.0,
+                            features={
+                                "images.primary": np.zeros((256, 256, 3), dtype=np.uint8),
+                                "images.wrist": np.zeros((256, 256, 3), dtype=np.uint8),
+                                "state.proprioception": np.zeros(16, dtype=np.float32),
+                                "language.instruction": "open drawer",
+                            },
+                        )
+                    )
+            except BaseException as exc:  # pragma: no cover - surfaced by assertion below
+                act_errors.append(exc)
+
+        act_thread = threading.Thread(target=_run_blocking_act, daemon=True)
+        act_thread.start()
+        assert entered_act.wait(timeout=3.0)
+
+        with PolicyClient(sock, timeout_s=0.5) as health_client:
+            assert health_client.health()["state"] == "ready"
+
+        release_act.set()
+        act_thread.join(timeout=3.0)
+        assert not act_errors
+        with PolicyClient(sock, timeout_s=2.0) as shutdown_client:
+            shutdown_client.unload()
+    finally:
+        release_act.set()
+        server_thread.join(timeout=3.0)
+
+
 @pytest.mark.parametrize("dtype", (np.float32, np.float64))
 @pytest.mark.parametrize("chunk_size", (1, 2))
 def test_policy_action_queue_preserves_action_dtype_through_env_step(
