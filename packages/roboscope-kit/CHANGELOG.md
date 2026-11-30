@@ -2,6 +2,16 @@
 
 Platform-only release notes from earlier versions are omitted; other changes relevant to the Kit are retained.
 
+## 0.9.0b3 - 2026-11-30
+
+- Fold opt-in stage wall-clock JSONL diagnostics (`ROBOSCOPE_TIMING_DIR`) into `roboscope_kit.profiling`,
+  keeping zero wrapper or formatting overhead on unprofiled Client, Server, and Worker hot paths.
+- Enable lossless LIBERO-Pro transport and simulator optimizations in `benchmarks/libero_pro/benchmark-manifest.json`
+  while keeping Autotune and canonical `256 × 256` observations as defaults: negotiated MessagePack framing
+  with JSON fallback, `chunk_camera_rendering` across unconsumed settle and intermediate action-chunk steps
+  verified against `robosuite 1.4.0`, and a 2-entry pristine MuJoCo XML `compiled_model_cache` backed by the
+  checksum-pinned patch in `benchmarks/libero_pro/runtime-patches.json`.
+
 ## 0.9.0b2 - 2026-11-30
 
 - Narrow `examples/starvla/robodojo/demo.yaml` `suites` to `[arx_x5]` (matching the released checkpoint's

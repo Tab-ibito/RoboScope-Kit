@@ -1,0 +1,14 @@
+{
+  "patches": [
+    {
+      "distribution": "robosuite",
+      "version": "1.4.0",
+      "mujoco_version": "3.2.3",
+      "patch": "patches/robosuite-model-cache.patch",
+      "sha256": "383a13652dadf98a8025b0956eeeb8d59ad865c3744b381634a1d178b42b1a14",
+      "path": "robosuite/utils/binding_utils.py",
+      "original_sha256": "f5c8aada3bc85d3e66b9c4719c62892f0a32e4ea3489f66cc9abcaa170282c04",
+      "patched_sha256": "4123151d2e43d03a830feba9bfc6e4fbf173414039e2101c975c909b1bf7f1dd"
+    }
+  ]
+}

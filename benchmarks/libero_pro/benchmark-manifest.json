@@ -1,7 +1,11 @@
 {
   "schema_version": 3,
-  "supported_benchmarks": ["libero_pro"],
-  "protocol_versions": {"libero_pro": "libero-pro-v1"},
+  "supported_benchmarks": [
+    "libero_pro"
+  ],
+  "protocol_versions": {
+    "libero_pro": "libero-pro-v1"
+  },
   "supported_suites": {
     "libero_pro": [
       "libero_goal_object",
@@ -35,6 +39,9 @@
     "settle_steps": 10,
     "render_backend": "egl",
     "client_cpu_threads": 1,
+    "policy_encoding": "msgpack",
+    "chunk_camera_rendering": true,
+    "compiled_model_cache": true,
     "ready_timeout_s": 300
   },
   "benchmark_protocols": {}
